@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import type { ScriptView, SpendPath } from "@/lib/arkadeScript";
+import type { EmulatorEntryView, ScriptView, SpendPath } from "@/lib/arkadeScript";
 import { CopyButton } from "@/components/shared/copy-button";
 
 function ScriptOpcodes({ caption, script }: { caption: string; script: ScriptView }) {
@@ -33,6 +33,50 @@ function ScriptOpcodes({ caption, script }: { caption: string; script: ScriptVie
                     </code>
                 </details>
             )}
+        </div>
+    );
+}
+
+function WitnessStack({ entry }: { entry: EmulatorEntryView }) {
+    const items = entry.witness;
+    return (
+        <div className="min-w-0 space-y-2 rounded-lg bg-secondary/35 p-3">
+            <span className="text-xs font-medium text-muted-foreground">
+                {items
+                    ? `Witness (${items.length} item${items.length === 1 ? "" : "s"})`
+                    : "Witness (raw bytes)"}
+            </span>
+            {items ? (
+                items.map((item, index) => (
+                    <div key={index} className="flex min-w-0 items-start gap-3">
+                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                            #{index} &middot; {item.length / 2} bytes
+                        </span>
+                        <code className="min-w-0 flex-1 break-all font-mono text-xs leading-relaxed text-foreground">
+                            {item}
+                        </code>
+                        <CopyButton text={item} className="shrink-0" />
+                    </div>
+                ))
+            ) : (
+                <code className="block break-all font-mono text-xs leading-relaxed text-muted-foreground">
+                    {entry.witnessHex}
+                </code>
+            )}
+        </div>
+    );
+}
+
+export function EmulatorPacketDetails({ entries }: { entries: EmulatorEntryView[] }) {
+    return (
+        <div className="mt-4 space-y-4">
+            {entries.map((entry, index) => (
+                <div key={index} className="min-w-0 space-y-2">
+                    <span className="text-xs font-medium text-foreground">Input #{entry.vin}</span>
+                    <ScriptOpcodes caption="Arkade Script" script={entry.script} />
+                    <WitnessStack entry={entry} />
+                </div>
+            ))}
         </div>
     );
 }

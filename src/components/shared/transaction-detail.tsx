@@ -19,7 +19,7 @@ import { BatchList } from "@/components/shared/batch-list";
 import { commitmentBatchEntries } from "@/lib/commitment-batches";
 import { InfoRow } from "@/components/shared/info-row";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { TapscriptDetails } from "@/components/shared/tapscript-details";
+import { EmulatorPacketDetails, TapscriptDetails } from "@/components/shared/tapscript-details";
 import { TransactionAssets } from "@/components/shared/transaction-assets";
 import { AssetAmountDisplay } from "@/components/shared/asset-amount-display";
 import { AssetBadge } from "@/components/shared/asset-badge";
@@ -32,7 +32,13 @@ import {
 import { deriveExpiryKind, expiryKindLabel, type ExpiryKind } from "@/lib/vtxo-display";
 import { truncateHash, formatTimestamp } from "@/lib/utils";
 import { constructArkAddress, deriveOutputDisplayAddress } from "@/lib/arkAddress";
-import { emulatorScripts, extractSpendPath, type SpendPath } from "@/lib/arkadeScript";
+import {
+    emulatorEntries,
+    emulatorScripts,
+    extractSpendPath,
+    type EmulatorEntryView,
+    type SpendPath,
+} from "@/lib/arkadeScript";
 import { indexerClient } from "@/lib/api/indexer";
 import { fetchAllPages } from "@/lib/api/fetchAllPages";
 import { usePendingOutpoints } from "@/hooks/use-pending-outpoints";
@@ -67,6 +73,7 @@ function isArkExtension(script: Uint8Array): boolean {
 /** Known ARK packet extension type IDs */
 const EXTENSION_NAMES: Record<number, string> = {
     0: "Asset",
+    1: "Arkade Script",
 };
 
 interface ParsedPacket {
@@ -680,11 +687,13 @@ function PacketSection({
     assetPacket,
     txid,
     extensions,
+    scriptEntries,
 }: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     assetPacket: any;
     txid: string;
     extensions: Array<{ type: number; name: string }>;
+    scriptEntries: EmulatorEntryView[];
 }) {
     const hasAssetGroups = assetPacket?.groups?.length > 0;
     if (!hasAssetGroups && extensions.length === 0) return null;
@@ -714,6 +723,7 @@ function PacketSection({
                 </div>
             )}
             <PacketGroups assetPacket={assetPacket} txid={txid} hasAssetGroups={hasAssetGroups} />
+            {scriptEntries.length > 0 && <EmulatorPacketDetails entries={scriptEntries} />}
         </div>
     );
 }
@@ -1464,13 +1474,21 @@ export function TransactionDetail({
     });
 
     // Candidate Arkade Scripts for the displayed spends. extractSpendPath only
-    // attaches one to a leaf whose emulator-tweaked key matches, so over-collecting is safe.
+    // attaches one to a leaf whose tweaked key matches, so over-collecting is safe.
     const spendOpts = useMemo(() => {
         const txs = [...(parsedTx ? [parsedTx] : []), ...spendingTxs, ...settlementLeafTxs];
         return {
             arkadeScripts: txs.flatMap(emulatorScripts),
+            signerPubkeys: serverInfo
+                ? [
+                      serverInfo.signerPubkey,
+                      ...(serverInfo.deprecatedSigners ?? []).map((s) => s.pubkey),
+                  ]
+                : [],
         };
-    }, [parsedTx, spendingTxs, settlementLeafTxs]);
+    }, [parsedTx, spendingTxs, settlementLeafTxs, serverInfo]);
+
+    const scriptEntries = useMemo(() => (parsedTx ? emulatorEntries(parsedTx) : []), [parsedTx]);
 
     const inputSpendPaths = useMemo(() => {
         if (!parsedTx) return [];
@@ -1761,6 +1779,7 @@ export function TransactionDetail({
                     assetPacket={assetPacket}
                     txid={txid}
                     extensions={packetExtensions}
+                    scriptEntries={scriptEntries}
                 />
             )}
 

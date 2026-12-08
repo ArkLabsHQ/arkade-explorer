@@ -7,6 +7,7 @@ import {
     BITCOIN_EMULATOR_PUBKEY,
     MUTINYNET_EMULATOR_PUBKEY,
     REGTEST_EMULATOR_PUBKEY,
+    type EmulatorEntry,
 } from "@arkade-os/sdk";
 
 export interface ScriptView {
@@ -16,6 +17,14 @@ export interface ScriptView {
 
 export interface TapscriptInfo extends ScriptView {
     arkadeScript?: ScriptView;
+}
+
+export interface EmulatorEntryView {
+    vin: number;
+    script: ScriptView;
+    witnessHex: string;
+    /** Undefined when the bytes are not a serialized witness stack. */
+    witness?: string[];
 }
 
 export type SpendPath =
@@ -30,13 +39,15 @@ export type SpendPathInput = Pick<
 
 interface DescribeOptions {
     arkadeScripts?: Uint8Array[];
+    /** Compressed operator signer keys: newer Arkade leaves tweak these, not an emulator key. */
+    signerPubkeys?: string[];
 }
 
 const EMULATOR_PUBKEYS = [
     BITCOIN_EMULATOR_PUBKEY,
     MUTINYNET_EMULATOR_PUBKEY,
     REGTEST_EMULATOR_PUBKEY,
-].map((k) => hex.decode(k));
+];
 
 type ScriptOp = string | number | bigint | Uint8Array;
 
@@ -51,35 +62,62 @@ function toAsm(ops: readonly ScriptOp[], textPushes = false): string[] {
     });
 }
 
-export function emulatorScripts(tx: btc.Transaction): Uint8Array[] {
+function arkadeScriptView(script: Uint8Array): ScriptView {
+    let asm: string[] = [];
     try {
-        return (
-            Extension.fromTx(tx)
-                .getEmulatorPacket()
-                ?.entries.map((e) => e.script) ?? []
-        );
+        asm = toAsm(arkade.ArkadeScript.decode(script), true);
+    } catch {
+        // Preserve the bytes when this SDK cannot decode an opcode.
+    }
+    return { scriptHex: hex.encode(script), asm };
+}
+
+function emulatorPacketEntries(tx: btc.Transaction): EmulatorEntry[] {
+    try {
+        return Extension.fromTx(tx).getEmulatorPacket()?.entries ?? [];
     } catch {
         return [];
     }
 }
 
-function findArkadeScript(pubkeys: string[], candidates: Uint8Array[]): ScriptView | undefined {
+export function emulatorScripts(tx: btc.Transaction): Uint8Array[] {
+    return emulatorPacketEntries(tx).map((e) => e.script);
+}
+
+function witnessStack(witness: Uint8Array): string[] | undefined {
+    if (witness.length === 0) return [];
+    try {
+        return btc.RawWitness.decode(witness).map(hex.encode);
+    } catch {
+        return undefined;
+    }
+}
+
+export function emulatorEntries(tx: btc.Transaction): EmulatorEntryView[] {
+    return emulatorPacketEntries(tx).map(({ vin, script, witness = new Uint8Array() }) => ({
+        vin,
+        script: arkadeScriptView(script),
+        witnessHex: hex.encode(witness),
+        witness: witnessStack(witness),
+    }));
+}
+
+function findArkadeScript(
+    pubkeys: string[],
+    candidates: Uint8Array[],
+    baseKeys: string[],
+): ScriptView | undefined {
     for (const script of candidates) {
-        for (const emulatorKey of EMULATOR_PUBKEYS) {
+        for (const baseKey of baseKeys) {
             let tweaked: string;
             try {
-                tweaked = hex.encode(arkade.computeArkadeScriptPublicKey(emulatorKey, script));
+                tweaked = hex.encode(
+                    arkade.computeArkadeScriptPublicKey(hex.decode(baseKey), script),
+                );
             } catch {
                 continue;
             }
-            if (!pubkeys.includes(tweaked)) continue;
-            let asm: string[] = [];
-            try {
-                asm = toAsm(arkade.ArkadeScript.decode(script), true);
-            } catch {
-                // Preserve the bytes when this SDK cannot decode an opcode.
-            }
-            return { scriptHex: hex.encode(script), asm };
+            if (pubkeys.includes(tweaked)) return arkadeScriptView(script);
         }
     }
     return undefined;
@@ -96,7 +134,10 @@ export function describeTapscript(script: Uint8Array, opts: DescribeOptions = {}
     if (opts.arkadeScripts?.length) {
         try {
             const pubkeys = decodeTapscript(script).params.pubkeys.map(hex.encode);
-            arkadeScript = findArkadeScript(pubkeys, opts.arkadeScripts);
+            arkadeScript = findArkadeScript(pubkeys, opts.arkadeScripts, [
+                ...EMULATOR_PUBKEYS,
+                ...(opts.signerPubkeys ?? []),
+            ]);
         } catch {
             // Closure decoding is needed only to bind a matching Arkade Script.
         }
