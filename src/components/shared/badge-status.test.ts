@@ -33,9 +33,8 @@ describe("deriveVtxoStatus", () => {
 });
 
 describe("isRecoverable", () => {
-    it("is recoverable when swept explicitly or through virtual status", () => {
+    it("is recoverable when swept", () => {
         expect(isRecoverable({ isSwept: true })).toBe(true);
-        expect(isRecoverable({ virtualStatus: { state: "swept" } })).toBe(true);
     });
 
     it("is recoverable when its expiry date is in the past", () => {
@@ -45,7 +44,6 @@ describe("isRecoverable", () => {
 
     it("is not recoverable when it is neither swept nor expired", () => {
         expect(isRecoverable({ expiresAt: new Date(Date.now() + 60_000) })).toBe(false);
-        expect(isRecoverable({ virtualStatus: { state: "spendable" } })).toBe(false);
         expect(isRecoverable({})).toBe(false);
     });
 });

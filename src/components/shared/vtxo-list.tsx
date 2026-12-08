@@ -2,7 +2,6 @@ import { useCallback, useState, useRef, useLayoutEffect, createContext, useConte
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { Link } from "react-router-dom";
 import { Copy, ExternalLink, Clock, ChevronDown, ChevronRight } from "lucide-react";
-import * as btc from "@scure/btc-signer";
 import { hex } from "@scure/base";
 import type { VirtualCoin } from "@arkade-os/sdk";
 import { MoneyDisplay } from "@/components/shared/money-display";
@@ -14,6 +13,7 @@ import {
     isRecoverable,
 } from "@/components/shared/badge-status";
 import { deriveExpiryKind, expiryKindLabel } from "@/lib/vtxo-display";
+import { decodePsbt } from "@/lib/psbt";
 import { CopyButton } from "@/components/shared/copy-button";
 import { truncateHash, copyToClipboard, formatTimestamp } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ const PendingOutpointsContext = createContext<ReadonlySet<string>>(EMPTY_PENDING
 // ---------------------------------------------------------------------------
 
 function formatExpiry(vtxo: VirtualCoin): string {
-    const expiry = vtxo.virtualStatus.batchExpiry;
+    const expiry = vtxo.expiresAt;
     if (!expiry) return "--";
 
     const expiryDate = new Date(expiry);
@@ -79,8 +79,7 @@ function deriveAddress(
     const psbtBase64 = (vtxo as unknown as Record<string, unknown>)._psbt;
     if (typeof psbtBase64 === "string" && signerPubkey && network) {
         try {
-            const psbtBytes = Uint8Array.from(atob(psbtBase64), (c) => c.charCodeAt(0));
-            const tx = btc.Transaction.fromPSBT(psbtBytes);
+            const tx = decodePsbt(psbtBase64);
             const vout = vtxo.vout ?? 0;
             if (tx.outputsLength > vout) {
                 const output = tx.getOutput(vout);

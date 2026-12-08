@@ -8,9 +8,7 @@ import type { VirtualCoin } from "@arkade-os/sdk";
  */
 export type ExpiryKind = "settled" | "spent" | "active";
 
-type ExpiryKindInput = Pick<VirtualCoin, "isSpent" | "spentBy" | "settledBy"> & {
-    virtualStatus?: { state?: string };
-};
+type ExpiryKindInput = Pick<VirtualCoin, "isSpent" | "spentBy" | "settledBy">;
 
 /**
  * Decide what a VTXO's expiry slot should show.
@@ -21,10 +19,7 @@ type ExpiryKindInput = Pick<VirtualCoin, "isSpent" | "spentBy" | "settledBy"> & 
  */
 export function deriveExpiryKind(vtxo: ExpiryKindInput): ExpiryKind {
     if (vtxo.settledBy && vtxo.settledBy !== "") return "settled";
-    const spent =
-        vtxo.isSpent === true ||
-        (!!vtxo.spentBy && vtxo.spentBy !== "") ||
-        vtxo.virtualStatus?.state === "spent";
+    const spent = vtxo.isSpent === true || (!!vtxo.spentBy && vtxo.spentBy !== "");
     if (spent) return "spent";
     return "active";
 }

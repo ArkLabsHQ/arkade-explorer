@@ -173,7 +173,9 @@ export function AddressPage() {
 
     const filteredVtxos = useMemo(() => {
         if (statusFilter === "all") return allVtxos;
-        return allVtxos.filter((vtxo) => vtxo.virtualStatus.state === statusFilter);
+        return allVtxos.filter(
+            (vtxo) => !!vtxo.isPreconfirmed === (statusFilter === "preconfirmed"),
+        );
     }, [allVtxos, statusFilter]);
 
     const filteredBalance = useMemo(() => sumVtxoValue(filteredVtxos), [filteredVtxos]);

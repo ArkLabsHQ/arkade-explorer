@@ -38,14 +38,6 @@ describe("deriveExpiryKind", () => {
         expect(deriveExpiryKind(makeVtxo({ isSpent: true }))).toBe("spent");
     });
 
-    it('is "spent" when virtualStatus.state is "spent"', () => {
-        expect(
-            deriveExpiryKind(
-                makeVtxo({ virtualStatus: { state: "spent" } as VirtualCoin["virtualStatus"] }),
-            ),
-        ).toBe("spent");
-    });
-
     it("treats empty-string txids as not settled/spent", () => {
         expect(deriveExpiryKind(makeVtxo({ settledBy: "", spentBy: "" }))).toBe("active");
     });
