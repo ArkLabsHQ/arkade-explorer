@@ -3,6 +3,7 @@ import { Link, useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import * as btc from "@scure/btc-signer";
 import { indexerClient } from "@/lib/api/indexer";
+import { decodePsbt } from "@/lib/psbt";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
 import { TransactionDetail } from "@/components/shared/transaction-detail";
 import { PageTransition } from "@/components/shared/page-transition";
@@ -49,8 +50,7 @@ export function TransactionPage() {
     const currentTxOutpoints = useMemo(() => {
         if (!txid || !psbtBase64) return [];
         try {
-            const psbtBytes = Uint8Array.from(atob(psbtBase64), (c) => c.charCodeAt(0));
-            const parsedTx = btc.Transaction.fromPSBT(psbtBytes);
+            const parsedTx = decodePsbt(psbtBase64);
 
             const outpoints = [];
             for (let vout = 0; vout < parsedTx.outputsLength; vout++) {

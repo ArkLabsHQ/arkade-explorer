@@ -43,6 +43,7 @@ import * as btc from "@scure/btc-signer";
 import { hex } from "@scure/base";
 import { CosignerPublicKey, getArkPsbtFields, asset } from "@arkade-os/sdk";
 import type { CommitmentTx, VirtualCoin } from "@arkade-os/sdk";
+import { decodePsbt } from "@/lib/psbt";
 
 const { Packet } = asset;
 
@@ -127,7 +128,7 @@ function parseVirtualTxs(raws: string[]): btc.Transaction[] {
         try {
             return /^[0-9a-fA-F]+$/.test(raw)
                 ? [btc.Transaction.fromRaw(hex.decode(raw))]
-                : [btc.Transaction.fromPSBT(Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)))];
+                : [decodePsbt(raw)];
         } catch (e) {
             console.error("Failed to decode virtual transaction:", e);
             return [];
@@ -924,8 +925,7 @@ export function TransactionDetail({
             // --- Parse Arkade transactions from PSBT (base64) ---
             if (type === "arkade" && arkadeData?.hex) {
                 try {
-                    const psbtBytes = Uint8Array.from(atob(arkadeData.hex), (c) => c.charCodeAt(0));
-                    parsed = btc.Transaction.fromPSBT(psbtBytes);
+                    parsed = decodePsbt(arkadeData.hex);
                 } catch (e) {
                     console.error("Failed to parse PSBT:", e);
                 }
@@ -1274,10 +1274,7 @@ export function TransactionDetail({
                     const txBytes = hex.decode(rootConnectorData);
                     rootConnectorParsedTx = btc.Transaction.fromRaw(txBytes);
                 } else {
-                    const psbtBytes = Uint8Array.from(atob(rootConnectorData), (c) =>
-                        c.charCodeAt(0),
-                    );
-                    rootConnectorParsedTx = btc.Transaction.fromPSBT(psbtBytes);
+                    rootConnectorParsedTx = decodePsbt(rootConnectorData);
                 }
 
                 if (rootConnectorParsedTx) {
@@ -1544,8 +1541,7 @@ export function TransactionDetail({
                     minCreated = ts;
                 }
             }
-            // Expiry from virtualStatus.batchExpiry
-            const expiry = vtxo.virtualStatus?.batchExpiry;
+            const expiry = vtxo.expiresAt;
             if (expiry) {
                 const ts = new Date(expiry).getTime();
                 if (!isNaN(ts) && (minExpiry === null || ts < minExpiry)) {

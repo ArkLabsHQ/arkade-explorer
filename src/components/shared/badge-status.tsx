@@ -55,14 +55,10 @@ export function deriveVtxoStatus(
         vout?: number;
         isSpent?: boolean;
         spentBy?: string;
-        virtualStatus?: { state: string };
     },
     pendingOutpoints?: ReadonlySet<string>,
 ): SpentStatus {
-    const spent =
-        vtxo.isSpent === true ||
-        (!!vtxo.spentBy && vtxo.spentBy !== "") ||
-        vtxo.virtualStatus?.state === "spent";
+    const spent = vtxo.isSpent === true || (!!vtxo.spentBy && vtxo.spentBy !== "");
     if (!spent) return "spendable";
     if (
         pendingOutpoints &&
@@ -77,12 +73,9 @@ export function deriveVtxoStatus(
 
 /**
  * Whether this VTXO is in a recoverable state (swept or expired).
+ * A height-based expiry has no `expiresAt`, so such a VTXO only counts once swept.
  */
-export function isRecoverable(vtxo: {
-    isSwept?: boolean;
-    expiresAt?: Date | string;
-    virtualStatus?: { state: string };
-}): boolean {
+export function isRecoverable(vtxo: { isSwept?: boolean; expiresAt?: Date | string }): boolean {
     if (vtxo.isSwept) return true;
     if (vtxo.expiresAt) {
         const expiryDate = new Date(
@@ -92,5 +85,5 @@ export function isRecoverable(vtxo: {
         );
         if (expiryDate < new Date()) return true;
     }
-    return vtxo.virtualStatus?.state === "swept";
+    return false;
 }
