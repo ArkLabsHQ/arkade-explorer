@@ -10,11 +10,15 @@ import { PageTransition } from "@/components/shared/page-transition";
 
 type TxType = "arkade" | "commitment" | null;
 
+const NOT_FOUND_POLL_MS = 3000;
+const NOT_FOUND_MAX_POLLS = 10;
+
 export function TransactionPage() {
     const { txid } = useParams<{ txid: string }>();
     const navigate = useNavigate();
     const { addRecentSearch } = useRecentSearches();
     const [txType, setTxType] = useState<TxType>(null);
+    const [notFoundPolls, setNotFoundPolls] = useState(0);
     const addedToRecentRef = useRef<string | null>(null);
 
     useEffect(() => {
@@ -27,13 +31,16 @@ export function TransactionPage() {
     // Reset txType when txid changes
     useEffect(() => {
         setTxType(null);
+        setNotFoundPolls(0);
     }, [txid]);
 
     // Try to fetch as virtual/arkade tx first
     const {
         data: virtualTxData,
         isLoading: isLoadingVirtual,
+        isFetching: isFetchingVirtual,
         error: virtualError,
+        refetch: refetchVirtual,
     } = useQuery({
         queryKey: ["virtual-tx", txid],
         queryFn: async () => {
@@ -139,6 +146,19 @@ export function TransactionPage() {
         }
     }, [virtualTxData, virtualTxNotFound, commitmentData, isLoadingCommitment, txid, navigate]);
 
+    // Until it indexes a new transaction the indexer answers with an empty list, not an error.
+    const awaitingIndexer = txType === "arkade" && !!virtualTxData && !virtualTxData.txs?.[0];
+    const pollingIndexer = awaitingIndexer && notFoundPolls < NOT_FOUND_MAX_POLLS;
+
+    useEffect(() => {
+        if (!pollingIndexer) return;
+        const timer = setTimeout(() => {
+            setNotFoundPolls((n) => n + 1);
+            void refetchVirtual({ cancelRefetch: false });
+        }, NOT_FOUND_POLL_MS);
+        return () => clearTimeout(timer);
+    }, [pollingIndexer, notFoundPolls, refetchVirtual]);
+
     // Add to recent searches when page loads
     useLayoutEffect(() => {
         if (txid && txType === "arkade") {
@@ -187,7 +207,9 @@ export function TransactionPage() {
     }
 
     if (txType === "arkade") {
-        if (virtualError) {
+        const txHex = virtualTxData?.txs?.[0] || "";
+
+        if (!txHex) {
             return (
                 <div className="space-y-6">
                     <div className="flex items-center gap-3">
@@ -201,23 +223,51 @@ export function TransactionPage() {
                         <span className="text-sm text-foreground">Transaction</span>
                     </div>
                     <div className="rounded-xl border border-border bg-card p-6 shadow-[0_0_0_1px_hsl(var(--border)),0_1px_2px_hsl(var(--border)/0.2)]">
-                        <div className="rounded-lg bg-red-500/10 border border-red-500/20 p-4 text-center">
-                            <p className="text-sm text-red-600 dark:text-red-400 font-medium mb-1">
-                                Transaction not found
-                            </p>
-                            <p className="text-xs text-muted-foreground break-all">
-                                {virtualError.message}
-                            </p>
-                            <p className="text-xs text-muted-foreground font-mono mt-2 break-all">
-                                {txid}
-                            </p>
-                        </div>
+                        {awaitingIndexer ? (
+                            <div className="rounded-lg bg-secondary/50 border border-border p-4 text-center">
+                                <p className="text-sm text-foreground font-medium mb-1">
+                                    {pollingIndexer
+                                        ? "Transaction not found yet"
+                                        : "Transaction not found"}
+                                </p>
+                                <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                                    {pollingIndexer && (
+                                        <span className="h-3 w-3 shrink-0 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                                    )}
+                                    {pollingIndexer
+                                        ? "The indexer has no record of it yet. New transactions can take a few seconds to appear, so this page keeps checking."
+                                        : "The indexer still has no record of this transaction."}
+                                </p>
+                                <p className="text-xs text-muted-foreground font-mono mt-2 break-all">
+                                    {txid}
+                                </p>
+                                {!pollingIndexer && (
+                                    <button
+                                        onClick={() => void refetchVirtual()}
+                                        disabled={isFetchingVirtual}
+                                        className="mt-3 rounded-md border border-border px-3 py-1.5 text-xs text-foreground hover:bg-secondary transition-colors duration-150 disabled:opacity-60"
+                                    >
+                                        {isFetchingVirtual ? "Checking..." : "Check again"}
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="rounded-lg bg-red-500/10 border border-red-500/20 p-4 text-center">
+                                <p className="text-sm text-red-600 dark:text-red-400 font-medium mb-1">
+                                    Transaction not found
+                                </p>
+                                <p className="text-xs text-muted-foreground break-all">
+                                    {virtualError?.message}
+                                </p>
+                                <p className="text-xs text-muted-foreground font-mono mt-2 break-all">
+                                    {txid}
+                                </p>
+                            </div>
+                        )}
                     </div>
                 </div>
             );
         }
-
-        const txHex = virtualTxData?.txs?.[0] || "";
 
         return (
             <PageTransition>

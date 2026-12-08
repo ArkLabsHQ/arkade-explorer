@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { hex } from "@scure/base";
-import { DefaultVtxo, VHTLC } from "@arkade-os/sdk";
-import { describeTapscript, extractSpendPath, type SpendPathInput } from "@/lib/arkadeScript";
+import { DefaultVtxo, EmulatorPacket, Extension, Transaction, VHTLC } from "@arkade-os/sdk";
+import {
+    describeTapscript,
+    emulatorEntries,
+    emulatorScripts,
+    extractSpendPath,
+    type SpendPathInput,
+} from "@/lib/arkadeScript";
 import { decodePsbt } from "@/lib/psbt";
 
 const USER_KEY = hex.decode("3f56f2ac74b1785604fd0c2c025ce59b473a3fea6504dff2b803b0f24a251c42");
@@ -215,5 +221,82 @@ describe("live indexer regression: mutinynet tx e2316f56", () => {
         const unbound = extractSpendPath(tx.getInput(0), { arkadeScripts: [other] });
         if (!unbound || unbound.kind !== "script-path") throw new Error("expected script path");
         expect(unbound.scripts[0].arkadeScript).toBeUndefined();
+    });
+});
+
+describe("emulatorEntries", () => {
+    function txWithEntry(witness: Uint8Array): Transaction {
+        const tx = new Transaction();
+        const packet = EmulatorPacket.create([{ vin: 1, script: hex.decode("51"), witness }]);
+        tx.addOutput(Extension.create([packet]).txOut());
+        return tx;
+    }
+
+    it("keeps the raw bytes of a witness that is not a serialized stack", () => {
+        expect(emulatorEntries(txWithEntry(hex.decode("020100")))).toEqual([
+            {
+                vin: 1,
+                script: { scriptHex: "51", asm: ["1"] },
+                witnessHex: "020100",
+                witness: undefined,
+            },
+        ]);
+    });
+
+    it("shows an empty witness as no items", () => {
+        expect(emulatorEntries(txWithEntry(new Uint8Array()))[0]).toMatchObject({
+            witnessHex: "",
+            witness: [],
+        });
+    });
+
+    it("finds nothing in a transaction without an Emulator Packet", () => {
+        expect(emulatorEntries(new Transaction())).toEqual([]);
+    });
+});
+
+describe("live indexer regression: mutinynet Arkade Script spend 908e062b", () => {
+    // PSBT exactly as returned by /v1/indexer/virtualTx/908e062b... on mutinynet.
+    const PSBT =
+        "cHNidP8BAP1tAQMAAAABensjdZDeCGjEhpaEET7uV6Kz8r9rTl9mjNivAQt15REAAAAAAP////8DUMMAAAAAAAAiUSDzQWgK5Iy76NWn70K1axH17wZJaX0GPea1cWiMMqEZOAAAAAAAAAAA+WpM9kFSSwHwAQEAAGjUUZ0Az83JomkA0XzNx1TXfnx+fFHXfqh8IhADppNI4b3VIa9oB01dfJG5b+266ataYxbKM2uqSSOjdFNSeXzMaXwiEQIigUrvjMW6U0pZARxjHNGm8vA0SF78sF8sCkAVD5NYVXt8zIMCQCR6SKUa9cwQebEOpNm30zMQppFVFlCs+Qp+ONp84jrLZnedwqWMXE/qpz58/i0F8d/ZPo/vatRlMRQ/yDI1139AeeRAER0nvkcEwLLnXKLod9Ki/9nwv0BH+1+Ln52HMhQ7McHmQRCdUxNkVdhlHJ+wZ2cuIDglQSvuDrUF6CqclAAAAAAAAAAABFECTnMAAAAAAAEBK1DDAAAAAAAAIlEgDGyHyhzMmDucsm3SEXaGvToAB5VqbG7H3yCRkvb69XVBFMcktcTUypil+k5jwg+ausRlQBCyC3y+cBjjLlAk1gu2br5Ol8Q+a8wehxtP8SufHIoZ5kFBhr7a/Qakt9tQm/9ApPjq8/OtVpcZiyRXXFXr2vlgrxdT+vtbpqXetHzUp/IyLWTqC/cSi3S4wf/bsFn1ZYuvSEXCgslAdwO/okwJ9EIVwVCSm3TBoElUt4tLYDXpel4HiloPKOyW1Ue/7prOgDrAEPs3Y+AoZT0tvHTPxdUc2WTcaNZW0h1GGFDRecOosq8jIMcktcTUypil+k5jwg+ausRlQBCyC3y+cBjjLlAk1gu2rMAM3mFya2FkZXR3ZWFrQDDZTf0ytImq4bhrXMLFNheSgLGqWonvfEOpVvSd0YHNolpds9dHUHGJnfd8IU1PYdMXlR+B/seGQwPATAdDvjYK3nByZXZhcmt0eJYDAAAAAeUU4cMpfpb0WD7NGYz5JmsaFFTNNNDymbuH4F22PbdrAAAAAAD/////A1DDAAAAAAAAIlEg80FoCuSMu+jVp+9CtWsR9e8GSWl9Bj3mtXFojDKhGTj6Nd1MAgAAACJRII/e5Jhw3wPRnfiOXYroL33rBpG6oyN0j8Ad5bCC5q9bAAAAAAAAAAAEUQJOcwAAAAAI3nRhcHRyZWVQAcAoAwgAQLJ1IN/K7FWMfnjPPji4mLqKQ8+1cnJmuuMsXFs66zLFWKoLrAHAIiDHJLXE1MqYpfpOY8IPmrrEZUAQsgt8vnAY4y5QJNYLtqwAAAAA";
+    const ARKADE_SCRIPT =
+        "d4519d00cfcdc9a26900d17ccdc754d77e7c7e7c51d77ea87c221003a69348e1bdd521af68074d5d7c91b96fedbae9ab5a6316ca336baa4923a3745352797ccc697c22110222814aef8cc5ba534a59011c631cd1a6f2f034485efcb05f2c0a40150f9358557b7ccc";
+    const WITNESS = [
+        "247a48a51af5cc1079b10ea4d9b7d33310a691551650acf90a7e38da7ce23acb66779dc2a58c5c4feaa73e7cfe2d05f1dfd93e8fef6ad46531143fc83235d77f",
+        "79e440111d27be4704c0b2e75ca2e877d2a2ffd9f0bf4047fb5f8b9f9d8732143b31c1e641109d53136455d8651c9fb067672e203825412bee0eb505e82a9c94",
+    ];
+    const MUTINYNET_SIGNER = "03301078808e4f7bc0dadfe29e34b1df8eaf0108ef06b1722274075ebc107a127a";
+
+    it("decodes the Emulator Packet's input, Arkade Script and witness stack", () => {
+        const [entry, ...rest] = emulatorEntries(decodePsbt(PSBT));
+        expect(rest).toEqual([]);
+        expect(entry).toMatchObject({
+            vin: 0,
+            script: { scriptHex: ARKADE_SCRIPT },
+            witnessHex: `0240${WITNESS[0]}40${WITNESS[1]}`,
+            witness: WITNESS,
+        });
+        expect(entry.script.asm.slice(0, 3)).toEqual([
+            "OP_INSPECTNUMINPUTS",
+            "1",
+            "OP_NUMEQUALVERIFY",
+        ]);
+        expect(entry.script.asm).toContain("OP_CHECKSIGFROMSTACK");
+    });
+
+    it("binds the leaf through the operator signer key, which the emulator keys miss", () => {
+        const tx = decodePsbt(PSBT);
+        const arkadeScripts = emulatorScripts(tx);
+
+        const unbound = extractSpendPath(tx.getInput(0), { arkadeScripts });
+        if (!unbound || unbound.kind !== "script-path") throw new Error("expected script path");
+        expect(unbound.scripts[0].arkadeScript).toBeUndefined();
+
+        const bound = extractSpendPath(tx.getInput(0), {
+            arkadeScripts,
+            signerPubkeys: [MUTINYNET_SIGNER],
+        });
+        if (!bound || bound.kind !== "script-path") throw new Error("expected script path");
+        expect(bound.scripts[0].arkadeScript?.scriptHex).toBe(ARKADE_SCRIPT);
     });
 });
