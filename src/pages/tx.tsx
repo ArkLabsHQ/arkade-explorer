@@ -154,7 +154,7 @@ export function TransactionPage() {
         if (!pollingIndexer) return;
         const timer = setTimeout(() => {
             setNotFoundPolls((n) => n + 1);
-            void refetchVirtual();
+            void refetchVirtual({ cancelRefetch: false });
         }, NOT_FOUND_POLL_MS);
         return () => clearTimeout(timer);
     }, [pollingIndexer, notFoundPolls, refetchVirtual]);
