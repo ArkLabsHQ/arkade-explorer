@@ -6,6 +6,7 @@ import { isSafeImageUrl, formatAssetAmount } from "@/lib/api/indexer";
 import { useAssetIconApproval } from "@/providers/asset-icon-approval-provider";
 import { truncateHash, copyToClipboard } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import { formatJSON } from "@/lib/formatters";
 import { ImageLightbox } from "@/components/shared/image-lightbox";
 
 interface AssetDetailProps {
@@ -205,9 +206,7 @@ export function AssetDetail({ assetDetails, className }: AssetDetailProps) {
                 </button>
                 {showDebug && (
                     <pre className="mt-3 p-3 rounded-lg bg-secondary/50 border border-border text-xs overflow-x-auto">
-                        <code className="text-muted-foreground">
-                            {JSON.stringify(assetDetails, null, 2)}
-                        </code>
+                        <code className="text-muted-foreground">{formatJSON(assetDetails)}</code>
                     </pre>
                 )}
             </div>

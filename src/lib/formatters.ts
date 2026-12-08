@@ -17,6 +17,10 @@ export function formatAssetAmount(amount: number | bigint, decimals: number): st
     return `${amount < 0 ? "-" : ""}${grouped}${fraction ? `.${fraction}` : ""}`;
 }
 
+export function formatJSON(value: unknown): string {
+    return JSON.stringify(value, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2);
+}
+
 export function satsToBTC(sats: number | string): string {
     const amount = typeof sats === "string" ? parseInt(sats) : sats;
     return (amount / 100000000).toFixed(8);
