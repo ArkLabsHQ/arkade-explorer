@@ -73,6 +73,7 @@ export function deriveVtxoStatus(
 
 /**
  * Whether this VTXO is in a recoverable state (swept or expired).
+ * A height-based expiry has no `expiresAt`, so such a VTXO only counts once swept.
  */
 export function isRecoverable(vtxo: { isSwept?: boolean; expiresAt?: Date | string }): boolean {
     if (vtxo.isSwept) return true;

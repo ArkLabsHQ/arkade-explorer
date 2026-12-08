@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { hex } from "@scure/base";
-import * as btc from "@scure/btc-signer";
 import { DefaultVtxo, VHTLC } from "@arkade-os/sdk";
 import { describeTapscript, extractSpendPath, type SpendPathInput } from "@/lib/arkadeScript";
+import { decodePsbt } from "@/lib/psbt";
 
 const USER_KEY = hex.decode("3f56f2ac74b1785604fd0c2c025ce59b473a3fea6504dff2b803b0f24a251c42");
 const OPERATOR_KEY = hex.decode("8202bebddeb1f7442803897a85eaf3ce9254d07df0172fc3725ab5f0d097779c");
@@ -186,7 +186,7 @@ describe("live indexer regression: mutinynet tx e2316f56", () => {
         "db03009d0494dc690474797065f86908726567697374657288166f6e636861696e5f6f75747075745f696e6465786573f869025b5d8817636f7369676e6572735f7075626c69635f6b6579732e30f869423033623762333639323639313333663137303536653635396638663632623161336164656236323137636162666636633231366139303432643864653538656566628817636f7369676e6572735f7075626c69635f6b6579732e31f8916975cd8ccf022c0193cdc9a269cd8c5500f7";
 
     it("preserves revealed scripts and the key-path spend", () => {
-        const tx = btc.Transaction.fromPSBT(Uint8Array.from(Buffer.from(PSBT, "base64")));
+        const tx = decodePsbt(PSBT);
         expect(tx.inputsLength).toBe(2);
 
         const p0 = extractSpendPath(tx.getInput(0));
@@ -201,7 +201,7 @@ describe("live indexer regression: mutinynet tx e2316f56", () => {
     });
 
     it("binds the leaf to its Arkade Script only when the emulator tweak matches", () => {
-        const tx = btc.Transaction.fromPSBT(Uint8Array.from(Buffer.from(PSBT, "base64")));
+        const tx = decodePsbt(PSBT);
         // Emulator Packet script of the VTXO created by the settling batch (tx a8909b19…)
         const arkadeScript = hex.decode(ARKADE_SCRIPT);
         const other = hex.decode("0474797065f8");

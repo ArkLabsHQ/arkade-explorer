@@ -8,6 +8,7 @@ import { indexerClient } from "@/lib/api/indexer";
 import { addressToScriptHex, isHex } from "@/lib/decode";
 import { PAGINATION } from "@/lib/constants";
 import { sumVtxoValue, hasMorePages } from "@/lib/vtxo-aggregation";
+import { inStatusBucket } from "@/lib/vtxo-display";
 import { debounce } from "@/lib/debounce";
 import { copyToClipboard, cn } from "@/lib/utils";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
@@ -173,9 +174,7 @@ export function AddressPage() {
 
     const filteredVtxos = useMemo(() => {
         if (statusFilter === "all") return allVtxos;
-        return allVtxos.filter(
-            (vtxo) => !!vtxo.isPreconfirmed === (statusFilter === "preconfirmed"),
-        );
+        return allVtxos.filter((vtxo) => inStatusBucket(vtxo, statusFilter));
     }, [allVtxos, statusFilter]);
 
     const filteredBalance = useMemo(() => sumVtxoValue(filteredVtxos), [filteredVtxos]);
