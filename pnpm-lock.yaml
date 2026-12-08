@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@arkade-os/exit-ui':
-        specifier: https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.2.0/arkade-os-exit-ui-0.2.0.tgz
-        version: https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.2.0/arkade-os-exit-ui-0.2.0.tgz(@arkade-os/sdk@0.5.21)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(lucide-react@0.554.0(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.3.0/arkade-os-exit-ui-0.3.0.tgz
+        version: https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.3.0/arkade-os-exit-ui-0.3.0.tgz(@arkade-os/sdk@0.5.21)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(lucide-react@0.554.0(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@arkade-os/sdk':
         specifier: 0.5.21
         version: 0.5.21
@@ -118,11 +118,11 @@ packages:
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
 
-  '@arkade-os/exit-ui@https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.2.0/arkade-os-exit-ui-0.2.0.tgz':
-    resolution: {integrity: sha512-WOWTWPdXdP5i3wgX+IsF9CaSuJkf26XIktwTncCUmrtrV1xLwRxatMx0mD/VEFJ+mRBD+RKztPZCzPZQJGvabw==, tarball: https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.2.0/arkade-os-exit-ui-0.2.0.tgz}
-    version: 0.2.0
+  '@arkade-os/exit-ui@https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.3.0/arkade-os-exit-ui-0.3.0.tgz':
+    resolution: {integrity: sha512-luymzE+QUdpF9aoNsm1YpneDBOOludYzdDtg4rTAH0PH8yUxK0waYcJwGfEJbWIVlm6DicoxCA+OxGqbf38PiQ==, tarball: https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.3.0/arkade-os-exit-ui-0.3.0.tgz}
+    version: 0.3.0
     peerDependencies:
-      '@arkade-os/sdk': '>=0.4.45'
+      '@arkade-os/sdk': '>=0.5.21'
       lucide-react: '>=0.469.0'
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
@@ -1972,7 +1972,7 @@ snapshots:
 
   '@alloc/quick-lru@5.2.0': {}
 
-  '@arkade-os/exit-ui@https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.2.0/arkade-os-exit-ui-0.2.0.tgz(@arkade-os/sdk@0.5.21)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(lucide-react@0.554.0(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@arkade-os/exit-ui@https://github.com/arkade-os/arkade-unilateral-exit/releases/download/exit-ui-v0.3.0/arkade-os-exit-ui-0.3.0.tgz(@arkade-os/sdk@0.5.21)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(lucide-react@0.554.0(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       '@arkade-os/sdk': 0.5.21
       '@radix-ui/react-progress': 1.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
