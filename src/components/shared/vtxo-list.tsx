@@ -17,6 +17,7 @@ import { deriveExpiryKind, expiryKindLabel } from "@/lib/vtxo-display";
 import { CopyButton } from "@/components/shared/copy-button";
 import { truncateHash, copyToClipboard, formatTimestamp } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import { formatJSON } from "@/lib/formatters";
 import { constructArkAddress } from "@/lib/arkAddress";
 import { useServerInfo } from "@/providers/server-info-provider";
 type ListStyle = "table" | "cards" | "dense-rows";
@@ -234,7 +235,7 @@ function DebugToggle({ vtxo }: { vtxo: VirtualCoin }) {
             </button>
             {open && (
                 <pre className="mt-2 p-3 bg-secondary/50 rounded-lg text-xs overflow-x-auto max-h-64">
-                    <code className="text-muted-foreground">{JSON.stringify(vtxo, null, 2)}</code>
+                    <code className="text-muted-foreground">{formatJSON(vtxo)}</code>
                 </pre>
             )}
         </div>

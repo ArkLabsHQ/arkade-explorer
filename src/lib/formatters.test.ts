@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatBTC, formatAssetAmount } from "./formatters";
+import { formatBTC, formatAssetAmount, formatJSON } from "./formatters";
+
+describe("formatJSON", () => {
+    it("prints bigints as exact decimal strings instead of throwing", () => {
+        const vtxo = { value: 330, assets: [{ assetId: "ab", amount: 2n ** 64n }] };
+        const expected = {
+            value: 330,
+            assets: [{ assetId: "ab", amount: "18446744073709551616" }],
+        };
+        expect(formatJSON(vtxo)).toBe(JSON.stringify(expected, null, 2));
+    });
+});
 
 describe("amount formatting", () => {
     it("keeps eight BTC decimals without grouping fractional digits", () => {
